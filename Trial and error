@@ -1,0 +1,1452 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniForge Studio — 3D Engineering Blueprint Simulator & Unrestricted Block IDE</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bp-bg: #050d1a;
+      --bp-panel: #081528;
+      --bp-border: #16365f;
+      --bp-cyan: #00e5ff;
+      --bp-emerald: #00e676;
+      --bp-amber: #ffab00;
+      --bp-red: #ff5252;
+    }
+
+    body {
+      background-color: var(--bp-bg);
+      color: #e2f1ff;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        linear-gradient(to right, rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to right, rgba(0, 229, 255, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 229, 255, 0.11) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .bp-card {
+      background: rgba(8, 21, 40, 0.92);
+      border: 1px solid var(--bp-border);
+      box-shadow: inset 0 0 18px rgba(0, 229, 255, 0.04);
+    }
+
+    .bp-glow-cyan {
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
+
+    input[type="range"] {
+      accent-color: #00e5ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Engineering Blueprint Header -->
+  <header class="bp-card border-b border-cyan-900/70 px-4 py-3 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded bg-cyan-950 border border-cyan-400 flex items-center justify-center mono font-bold text-cyan-300 text-sm bp-glow-cyan">
+          OF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="mono font-bold text-sm sm:text-base tracking-wider text-cyan-300 uppercase">
+              OMNIFORGE // UNRESTRICTED VISUAL BLOCK PLATFORM
+            </h1>
+            <span class="hidden sm:inline-block text-[10px] mono px-2 py-0.5 rounded bg-cyan-950/90 text-cyan-300 border border-cyan-500/40">
+              REV 4.2 BLUEPRINT
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mono">
+            HYBRID DATAFLOW/CONTROL-FLOW AST COMPILER &bull; ZERO SANDBOX LOCK-IN &bull; P2P MARKETPLACE
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-slate-950/80 p-1 rounded border border-cyan-900/60">
+        <button id="tabBtn3D" class="px-3 py-1.5 rounded text-xs mono font-semibold bg-cyan-500 text-slate-950 transition">
+          1. 3D Trial-and-Error Simulator
+        </button>
+        <button id="tabBtnIDE" class="px-3 py-1.5 rounded text-xs mono font-semibold text-cyan-300 hover:bg-cyan-950/60 transition">
+          2. 2D Block Wiring &amp; AST Compiler
+        </button>
+        <button id="tabBtnMarket" class="px-3 py-1.5 rounded text-xs mono font-semibold text-cyan-300 hover:bg-cyan-950/60 transition">
+          3. Marketplace &amp; BOM Spec
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Status Toast Notification -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bp-card border-cyan-400 px-4 py-2.5 rounded shadow-lg text-xs mono text-cyan-200">
+    <span id="toastText">Action completed.</span>
+  </div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-5">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: 3D TRIAL-AND-ERROR ENGINEERING SIMULATOR                      -->
+    <!-- ===================================================================== -->
+    <section id="view3D" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left / Center: 3D WebGL Classical Blueprint Viewport (8 cols) -->
+        <div class="lg:col-span-8 bp-card rounded-lg flex flex-col overflow-hidden">
+          <!-- Viewport Toolbar -->
+          <div class="px-3 py-2 border-b border-cyan-900/60 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span class="mono text-xs font-semibold text-cyan-300">
+                3D SCHEMATIC ASSEMBLY: AST NODE GRAPH &rarr; LLVM IR &rarr; BINARY LINKER
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCamToggle" class="px-2.5 py-1 rounded text-[11px] mono border border-cyan-500/50 bg-cyan-950/50 text-cyan-200 hover:bg-cyan-900/60">
+                Camera: Perspective
+              </button>
+              <button id="btnWireframeToggle" class="px-2.5 py-1 rounded text-[11px] mono border border-cyan-500/50 bg-cyan-950/50 text-cyan-200 hover:bg-cyan-900/60">
+                Mesh: Solid + Schematic
+              </button>
+              <button id="btnRotateToggle" class="px-2.5 py-1 rounded text-[11px] mono border border-cyan-500/50 bg-cyan-950/50 text-cyan-200 hover:bg-cyan-900/60">
+                Auto-Orbit: ON
+              </button>
+              <button id="btnResetCam" class="px-2.5 py-1 rounded text-[11px] mono border border-slate-600 bg-slate-900 text-slate-300 hover:bg-slate-800">
+                Reset View
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div id="threeContainer" class="relative w-full h-[380px] sm:h-[440px] select-none cursor-grab active:cursor-grabbing">
+            <!-- Overlay Callout Top-Left -->
+            <div class="absolute top-3 left-3 pointer-events-none bg-slate-950/85 border border-cyan-800/80 rounded px-3 py-2 text-[11px] mono space-y-1">
+              <div class="text-cyan-400 font-semibold">GRID COORD: X/Y/Z [10mm/div]</div>
+              <div id="overlayPipelineLabel" class="text-slate-300">STAGE: 16 BLOCKS &rarr; LLVM -O2 &rarr; ARM64 ELF</div>
+              <div id="overlayVectorSpeed" class="text-emerald-400">DATAFLOW VELOCITY: 142.8 Mops/s</div>
+            </div>
+
+            <!-- Overlay Callout Bottom-Left: Legend -->
+            <div class="absolute bottom-3 left-3 pointer-events-none bg-slate-950/85 border border-cyan-800/80 rounded px-3 py-1.5 text-[10px] mono flex flex-wrap gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block bg-cyan-400 rounded-sm"></span> Input/Control Blocks</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block bg-amber-400 rounded-sm"></span> Unrestricted FFI/Syscall Core</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block bg-emerald-400 rounded-sm"></span> LLVM/WASI Target Linker</span>
+            </div>
+
+            <!-- Overlay Status Pill Top-Right -->
+            <div id="simStatusBadge" class="absolute top-3 right-3 pointer-events-none px-3 py-1 rounded text-xs mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-400">
+              STATUS: OPTIMAL EXECUTION
+            </div>
+          </div>
+
+          <!-- Real-Time Governing Equations & Telemetry Bar -->
+          <div class="p-3 border-t border-cyan-900/60 bg-slate-950/80 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-2.5 rounded bg-slate-900/90 border border-cyan-900/50">
+              <div class="text-[10px] mono text-slate-400 uppercase">Compile Latency (T_comp)</div>
+              <div id="metricCompileLatency" class="text-base sm:text-lg mono font-bold text-cyan-300 mt-0.5">48.2 ms</div>
+              <div class="text-[10px] mono text-slate-500">DAG + SSA Pass Time</div>
+            </div>
+            <div class="p-2.5 rounded bg-slate-900/90 border border-cyan-900/50">
+              <div class="text-[10px] mono text-slate-400 uppercase">Runtime Throughput</div>
+              <div id="metricThroughput" class="text-base sm:text-lg mono font-bold text-emerald-400 mt-0.5">142.8 Mops/s</div>
+              <div class="text-[10px] mono text-slate-500">Zero-Copy Port Dispatch</div>
+            </div>
+            <div class="p-2.5 rounded bg-slate-900/90 border border-cyan-900/50">
+              <div class="text-[10px] mono text-slate-400 uppercase">Peak Memory / Pool</div>
+              <div id="metricMemory" class="text-base sm:text-lg mono font-bold text-amber-300 mt-0.5">118 / 512 MB</div>
+              <div id="metricMemorySub" class="text-[10px] mono text-slate-500">23.0% Arena Load</div>
+            </div>
+            <div class="p-2.5 rounded bg-slate-900/90 border border-cyan-900/50">
+              <div class="text-[10px] mono text-slate-400 uppercase">Thermal / Power Load</div>
+              <div id="metricPower" class="text-base sm:text-lg mono font-bold text-cyan-200 mt-0.5">4.65 W</div>
+              <div id="metricEfficiency" class="text-[10px] mono text-slate-500">Amdahl Efficiency: 91%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Trial-and-Error Parameter Control System (4 cols) -->
+        <div class="lg:col-span-4 bp-card rounded-lg p-4 flex flex-col justify-between space-y-4">
+          <div class="space-y-3.5">
+            <div class="border-b border-cyan-900/60 pb-2 flex items-center justify-between">
+              <h2 class="mono text-xs sm:text-sm font-bold text-cyan-300 uppercase tracking-wide">
+                TRIAL-AND-ERROR CONTROL PANEL
+              </h2>
+              <span class="text-[10px] mono text-slate-400">SI / ENG UNITS</span>
+            </div>
+
+            <!-- Control 1: Functional Block Count -->
+            <div>
+              <div class="flex justify-between text-xs mono mb-1">
+                <label for="sliderBlocks" class="text-slate-300">1. Active Block Nodes (N_blocks)</label>
+                <span id="valBlocks" class="text-cyan-300 font-bold">16 blocks</span>
+              </div>
+              <input id="sliderBlocks" type="range" min="4" max="128" step="2" value="16" class="w-full" />
+              <div class="flex justify-between text-[10px] mono text-slate-500">
+                <span>4 (Micro-Tool)</span>
+                <span>64 (Full App)</span>
+                <span>128 (Enterprise Engine)</span>
+              </div>
+            </div>
+
+            <!-- Control 2: LLVM Optimization Pass Level -->
+            <div>
+              <div class="flex justify-between text-xs mono mb-1">
+                <label for="sliderOpt" class="text-slate-300">2. LLVM SSA Optimization (-O level)</label>
+                <span id="valOpt" class="text-cyan-300 font-bold">-O2 (Vectorized)</span>
+              </div>
+              <input id="sliderOpt" type="range" min="0" max="3" step="1" value="2" class="w-full" />
+              <div class="flex justify-between text-[10px] mono text-slate-500">
+                <span>-O0 (Fast JIT)</span>
+                <span>-O1</span>
+                <span>-O2</span>
+                <span>-O3 (Max Inlining)</span>
+              </div>
+            </div>
+
+            <!-- Control 3: Worker Thread Concurrency -->
+            <div>
+              <div class="flex justify-between text-xs mono mb-1">
+                <label for="sliderThreads" class="text-slate-300">3. Worker Thread Pool (T_threads)</label>
+                <span id="valThreads" class="text-cyan-300 font-bold">8 threads</span>
+              </div>
+              <input id="sliderThreads" type="range" min="1" max="16" step="1" value="8" class="w-full" />
+              <div class="flex justify-between text-[10px] mono text-slate-500">
+                <span>1 Core</span>
+                <span>8 Cores</span>
+                <span>16 Cores</span>
+              </div>
+            </div>
+
+            <!-- Control 4: Memory Arena Allocation -->
+            <div>
+              <div class="flex justify-between text-xs mono mb-1">
+                <label for="sliderMemPool" class="text-slate-300">4. Linear Memory Arena (M_pool)</label>
+                <span id="valMemPool" class="text-cyan-300 font-bold">512 MB</span>
+              </div>
+              <input id="sliderMemPool" type="range" min="64" max="2048" step="64" value="512" class="w-full" />
+              <div class="flex justify-between text-[10px] mono text-slate-500">
+                <span>64 MB</span>
+                <span>512 MB</span>
+                <span>2048 MB</span>
+              </div>
+            </div>
+
+            <!-- Control 5: Compilation Target Backend -->
+            <div>
+              <label for="selectTargetArch" class="block text-xs mono text-slate-300 mb-1">
+                5. Target Binary Backend
+              </label>
+              <select id="selectTargetArch" class="w-full bg-slate-950 border border-cyan-800 rounded px-2.5 py-1.5 text-xs mono text-cyan-200">
+                <option value="NATIVE_ARM64">Native ARM64 ELF (.so / .bin) — 1.00x Speed</option>
+                <option value="WASM_WASI">WebAssembly WASI (.wasm) — 0.86x Speed</option>
+                <option value="RAW_X86_64">Native x86_64 PE/ELF (.exe) — 1.04x Speed</option>
+                <option value="JVM_DEX">Android DEX / JVM Bytecode (.dex) — 0.78x Speed</option>
+              </select>
+            </div>
+
+            <!-- Control 6: Unrestricted FFI / Syscall Mode -->
+            <div>
+              <label for="selectExecutionMode" class="block text-xs mono text-slate-300 mb-1">
+                6. System Privilege &amp; FFI Mode
+              </label>
+              <select id="selectExecutionMode" class="w-full bg-slate-950 border border-cyan-800 rounded px-2.5 py-1.5 text-xs mono text-amber-300">
+                <option value="UNRESTRICTED">Unrestricted FFI + Raw OS Syscalls (Zero Lock-In)</option>
+                <option value="HYBRID_CAP">Hybrid Capability-Based WASI + Native GPU Bridge</option>
+              </select>
+            </div>
+
+            <!-- Governing Equations Box -->
+            <div class="p-2.5 rounded bg-slate-950/90 border border-cyan-900/60 text-[11px] mono space-y-1 text-slate-300">
+              <div class="text-cyan-400 font-semibold">GOVERNING COMPILER EQUATIONS:</div>
+              <div>&bull; T_comp = 1.4&middot;N + (0.45&middot;N^1.35&middot;(1 + 0.65&middot;O_k)) / S(T)</div>
+              <div>&bull; S(T) = 1 / ((1 - p) + p / T), p = 0.88 (Amdahl DAG)</div>
+              <div>&bull; M_peak = 32 + N&middot;(4.2 + 1.8&middot;O_k) + 6.5&middot;T [MB]</div>
+              <div id="diagnosticWarningText" class="text-emerald-400 pt-1">
+                &check; All operating margins within safe engineering bounds.
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button id="btnRecordTrial" class="px-3 py-2 rounded text-xs mono font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              + Log Trial Run
+            </button>
+            <button id="btnAutoOptimize" class="px-3 py-2 rounded text-xs mono font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/60 transition">
+              Auto-Optimize
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trial-and-Error Run History Table -->
+      <div class="bp-card rounded-lg p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="mono text-xs sm:text-sm font-bold text-cyan-300 uppercase">
+              TRIAL-AND-ERROR PARAMETER LOG &amp; FAILURE MODE TELEMETRY
+            </h3>
+            <p class="text-xs text-slate-400">
+              Adjust parameters above and click &ldquo;+ Log Trial Run&rdquo; to compare compilation latency, throughput, and memory margins.
+            </p>
+          </div>
+          <button id="btnClearTrials" class="px-2.5 py-1 rounded text-xs mono border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800">
+            Reset Log
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse mono text-xs">
+            <thead>
+              <tr class="border-b border-cyan-800 text-cyan-300 bg-slate-950/60">
+                <th class="py-2 px-3">Trial #</th>
+                <th class="py-2 px-3">Blocks (N)</th>
+                <th class="py-2 px-3">LLVM Opt</th>
+                <th class="py-2 px-3">Threads</th>
+                <th class="py-2 px-3">Target Backend</th>
+                <th class="py-2 px-3 text-right">Compile Time</th>
+                <th class="py-2 px-3 text-right">Throughput</th>
+                <th class="py-2 px-3 text-right">Peak / Pool MB</th>
+                <th class="py-2 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="trialLogBody" class="divide-y divide-cyan-950"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: 2D VISUAL BLOCK-NODE WIRING & UNRESTRICTED AST COMPILER IDE   -->
+    <!-- ===================================================================== -->
+    <section id="viewIDE" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left Palette: Add Unrestricted Modular Blocks (3 cols) -->
+        <div class="lg:col-span-3 bp-card rounded-lg p-4 space-y-3">
+          <h2 class="mono text-xs font-bold text-cyan-300 uppercase border-b border-cyan-900/60 pb-2">
+            MODULAR FUNCTIONAL BLOCKS
+          </h2>
+          <p class="text-xs text-slate-400">
+            Unlike toy puzzle blocks, every node exposes typed dataflow ports, execution triggers, and raw FFI/syscall bindings.
+          </p>
+          <div class="space-y-2">
+            <button data-block-type="HTTP_SERVER" class="btnAddBlock w-full text-left p-2.5 rounded bg-slate-900 hover:bg-cyan-950/60 border border-cyan-800/60 transition">
+              <div class="mono text-xs font-bold text-cyan-300">+ Async HTTP/3 &amp; WebSocket Node</div>
+              <div class="text-[11px] text-slate-400">Binds raw TCP/UDP port &amp; emits zero-copy payload stream</div>
+            </button>
+            <button data-block-type="RAW_SYSCALL" class="btnAddBlock w-full text-left p-2.5 rounded bg-slate-900 hover:bg-amber-950/50 border border-amber-600/60 transition">
+              <div class="mono text-xs font-bold text-amber-300">+ Direct Kernel Syscall / C-FFI</div>
+              <div class="text-[11px] text-slate-400">Unrestricted dlopen(.so/.dll) &amp; raw memory pointer access</div>
+            </button>
+            <button data-block-type="NEURAL_ONNX" class="btnAddBlock w-full text-left p-2.5 rounded bg-slate-900 hover:bg-emerald-950/50 border border-emerald-700/60 transition">
+              <div class="mono text-xs font-bold text-emerald-300">+ Local ONNX / GGUF AI Engine</div>
+              <div class="text-[11px] text-slate-400">Hardware-accelerated Vulkan/NEON tensor inference block</div>
+            </button>
+            <button data-block-type="SQLITE_WAL" class="btnAddBlock w-full text-left p-2.5 rounded bg-slate-900 hover:bg-cyan-950/60 border border-cyan-800/60 transition">
+              <div class="mono text-xs font-bold text-cyan-300">+ Embedded MVCC Storage Block</div>
+              <div class="text-[11px] text-slate-400">High-speed memory-mapped B-Tree &amp; SQL query execution</div>
+            </button>
+            <button data-block-type="ROYALTY_GATE" class="btnAddBlock w-full text-left p-2.5 rounded bg-slate-900 hover:bg-purple-950/50 border border-purple-600/60 transition">
+              <div class="mono text-xs font-bold text-purple-300">+ Cryptographic License &amp; Payment</div>
+              <div class="text-[11px] text-slate-400">Embeds Stripe/UPI/Web3 license key verification into binary</div>
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-cyan-900/60 space-y-2">
+            <label for="ideLangSelect" class="block text-xs mono text-slate-300">Emit Source Language:</label>
+            <select id="ideLangSelect" class="w-full bg-slate-950 border border-cyan-800 rounded px-2 py-1.5 text-xs mono text-cyan-200">
+              <option value="KOTLIN_JNI">Android Kotlin + JNI Native Bridge</option>
+              <option value="RUST_LLVM">Rust 2024 (No-Std / Native &amp; WASI)</option>
+              <option value="CPP_20">ISO C++20 + Inline Assembly</option>
+            </select>
+            <button id="btnCompileIDE" class="w-full py-2 rounded text-xs mono font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              &rArr; Compile AST &amp; Execute Dry-Run
+            </button>
+          </div>
+        </div>
+
+        <!-- Center: Interactive Node-Port Wiring Graph (5 cols) -->
+        <div class="lg:col-span-5 bp-card rounded-lg p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-cyan-900/60 pb-2 mb-3">
+              <h2 class="mono text-xs font-bold text-cyan-300 uppercase">
+                ACTIVE DAG PIPELINE (PORT-TO-PORT WIRING)
+              </h2>
+              <span id="ideNodeCountBadge" class="text-[11px] mono text-emerald-400">4 Nodes Wired</span>
+            </div>
+            <div id="ideNodeList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-cyan-900/60 flex items-center justify-between gap-2">
+            <span class="text-[11px] mono text-slate-400">All ports pass strongly-typed zero-copy buffers.</span>
+            <button id="btnResetGraph" class="px-2.5 py-1 rounded text-xs mono border border-slate-700 text-slate-300 hover:bg-slate-800">
+              Reset Default Graph
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live AST Code Generator & Execution Console (4 cols) -->
+        <div class="lg:col-span-4 bp-card rounded-lg p-4 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between border-b border-cyan-900/60 pb-2 mb-2">
+              <h2 class="mono text-xs font-bold text-cyan-300 uppercase">
+                GENERATED AST SOURCE &amp; LLVM IR
+              </h2>
+              <button id="btnCopyCode" class="px-2 py-0.5 rounded text-[10px] mono border border-cyan-600 text-cyan-300 hover:bg-cyan-950">
+                Copy Code
+              </button>
+            </div>
+            <pre id="ideCodeOutput" class="bg-slate-950 border border-cyan-900/60 rounded p-3 text-[11px] mono text-cyan-100 overflow-x-auto max-h-[260px] leading-relaxed"></pre>
+          </div>
+
+          <div>
+            <div class="mono text-xs font-bold text-amber-300 uppercase mb-1">
+              BINARY LINKER &amp; EXECUTION TELEMETRY
+            </div>
+            <pre id="ideConsoleOutput" class="bg-slate-950 border border-amber-900/50 rounded p-2.5 text-[11px] mono text-emerald-300 overflow-x-auto max-h-[140px]"></pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: P2P SOFTWARE MARKETPLACE & ENGINEERING BILL OF MATERIALS      -->
+    <!-- ===================================================================== -->
+    <section id="viewMarket" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left: Publish Compiled Software Package Form (4 cols) -->
+        <div class="lg:col-span-4 bp-card rounded-lg p-4 space-y-3">
+          <h2 class="mono text-xs sm:text-sm font-bold text-cyan-300 uppercase border-b border-cyan-900/60 pb-2">
+            PUBLISH TO P2P SOFTWARE MARKETPLACE
+          </h2>
+          <p class="text-xs text-slate-400">
+            Monetize any compiled block-graph binary or reusable sub-graph module directly. Creators keep 95% via Stripe/UPI or 100% via P2P smart-contract escrow.
+          </p>
+
+          <div class="space-y-2.5 text-xs mono">
+            <div>
+              <label for="inputPkgTitle" class="block text-slate-300 mb-1">Software Product Title</label>
+              <input id="inputPkgTitle" type="text" value="High-Frequency Crypto & Webhook Bot" class="w-full bg-slate-950 border border-cyan-800 rounded px-2.5 py-1.5 text-cyan-100" />
+            </div>
+            <div>
+              <label for="inputPkgAuthor" class="block text-slate-300 mb-1">Creator Handle / Studio</label>
+              <input id="inputPkgAuthor" type="text" value="indie_forge_up" class="w-full bg-slate-950 border border-cyan-800 rounded px-2.5 py-1.5 text-cyan-100" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="inputPkgPrice" class="block text-slate-300 mb-1">Price (USD)</label>
+                <input id="inputPkgPrice" type="number" min="0" step="0.5" value="24.00" class="w-full bg-slate-950 border border-cyan-800 rounded px-2.5 py-1.5 text-emerald-300" />
+              </div>
+              <div>
+                <label for="inputPkgLicense" class="block text-slate-300 mb-1">License Model</label>
+                <select id="inputPkgLicense" class="w-full bg-slate-950 border border-cyan-800 rounded px-2 py-1.5 text-cyan-200">
+                  <option value="Commercial Binary">Commercial Binary</option>
+                  <option value="Full Source + Graph">Full Source + Graph</option>
+                  <option value="Subscription API">Subscription API</option>
+                </select>
+              </div>
+            </div>
+            <button id="btnPublishPkg" class="w-full py-2 mt-2 rounded font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              Sign SHA-256 Binary &amp; List for Sale
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live Marketplace Listings (8 cols) -->
+        <div class="lg:col-span-8 bp-card rounded-lg p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-900/60 pb-2">
+            <h2 class="mono text-xs sm:text-sm font-bold text-cyan-300 uppercase">
+              LIVE UNRESTRICTED SOFTWARE MARKETPLACE
+            </h2>
+            <span id="marketStatsBadge" class="text-xs mono text-emerald-400 font-semibold">
+              Creator Earnings Simulated: $0.00
+            </span>
+          </div>
+          <div id="marketplaceGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Engineering Bill of Materials (BOM) Table -->
+      <div class="bp-card rounded-lg p-4 space-y-3">
+        <h3 class="mono text-xs sm:text-sm font-bold text-cyan-300 uppercase">
+          ENGINEERING BILL OF MATERIALS (LIST OF REQUIRED SYSTEM COMPONENTS)
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse mono text-xs">
+            <thead>
+              <tr class="border-b border-cyan-800 text-cyan-300 bg-slate-950/60">
+                <th class="py-2 px-3">Subsystem Layer</th>
+                <th class="py-2 px-3">Required Component / SDK</th>
+                <th class="py-2 px-3">Engineering Specification</th>
+                <th class="py-2 px-3">Role in Unrestricted Architecture</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-cyan-950 text-slate-300">
+              <tr>
+                <td class="py-2 px-3 text-cyan-300 font-semibold">1. Visual Node Editor</td>
+                <td class="py-2 px-3">Jetpack Compose Canvas + Rete.js Hybrid Model</td>
+                <td class="py-2 px-3">60–120 FPS hardware-accelerated cubic-bezier DAG canvas</td>
+                <td class="py-2 px-3">Separates execution control-flow triggers from typed dataflow ports</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 text-cyan-300 font-semibold">2. AST &amp; IR Compiler</td>
+                <td class="py-2 px-3">LLVM 18 Backend + Cranelift JIT</td>
+                <td class="py-2 px-3">Static Single Assignment (SSA) IR with -O0 to -O3 passes</td>
+                <td class="py-2 px-3">Compiles visual node graphs into native machine code without VM bottleneck</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 text-cyan-300 font-semibold">3. Unrestricted FFI Bridge</td>
+                <td class="py-2 px-3">libffi + Android NDK (r27) + JNI DirectBuffer</td>
+                <td class="py-2 px-3">Zero-copy memory pointers, raw POSIX syscalls, dlopen/dlsym</td>
+                <td class="py-2 px-3">Eliminates sandbox walls; lets blocks invoke any C/C++/Rust/OS library</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 text-cyan-300 font-semibold">4. Portable Runtime</td>
+                <td class="py-2 px-3">Wasmtime / Wasmer WASI + Native ELF Linker</td>
+                <td class="py-2 px-3">AOT &amp; JIT execution across ARM64, x86_64, Android, Web</td>
+                <td class="py-2 px-3">Compile once on phone/desktop and sell standalone executables anywhere</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 text-cyan-300 font-semibold">5. Marketplace &amp; Licensing</td>
+                <td class="py-2 px-3">Ed25519 Binary Signer + Stripe Connect / Web3</td>
+                <td class="py-2 px-3">SHA-256 package provenance + instant creator payouts</td>
+                <td class="py-2 px-3">Enables direct monetization of compiled apps and reusable block packs</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // GLOBAL APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      activeTab: '3D',
+      // 3D Simulator Parameters
+      blocksCount: 16,
+      optLevel: 2,
+      threads: 8,
+      memPoolMB: 512,
+      targetArch: 'NATIVE_ARM64',
+      execMode: 'UNRESTRICTED',
+      isOrthographic: false,
+      isWireframe: false,
+      autoRotate: true,
+      trials: [],
+      // 2D IDE Node Graph
+      ideNodes: [
+        { id: 'N1', type: 'HTTP_SERVER', title: 'Async HTTP/3 Listener', portIn: 'Config (u16)', portOut: 'PayloadPtr (*u8)', param: 'PORT=8080, ROUTE=/api/run', unrestricted: false },
+        { id: 'N2', type: 'RAW_SYSCALL', title: 'Direct Kernel Syscall / FFI', portIn: 'PayloadPtr (*u8)', portOut: 'KernelBuf (*void)', param: 'LIB=libc.so.6, SYSCALL=0x80', unrestricted: true },
+        { id: 'N3', type: 'NEURAL_ONNX', title: 'Local ONNX Tensor Op', portIn: 'KernelBuf (*void)', portOut: 'Logits (f32[1000])', param: 'MODEL=resnet50_fp16.onnx', unrestricted: false },
+        { id: 'N4', type: 'ROYALTY_GATE', title: 'Ed25519 License & Payment Gate', portIn: 'Logits (f32[1000])', portOut: 'SignedReceipt (String)', param: 'PRICE=$19.99, RAIL=Stripe+UPI', unrestricted: false }
+      ],
+      // Marketplace Listings
+      simulatedEarnings: 1420.50,
+      listings: [
+        {
+          id: 'PKG-901',
+          title: 'Zero-Copy Packet Firewall & Deep Inspector',
+          author: 'kiran_sys',
+          price: 29.00,
+          license: 'Commercial Binary',
+          target: 'Native ARM64 ELF',
+          sha256: '9f86d081884c7d659a2feaa0c55ad015',
+          sales: 48
+        },
+        {
+          id: 'PKG-902',
+          title: 'Offline Whisper + Llama3 Voice Automation Agent',
+          author: 'arya_neural',
+          price: 18.50,
+          license: 'Full Source + Graph',
+          target: 'WebAssembly WASI',
+          sha256: '4b227777d4dd1fc61c6f884f48641d02',
+          sales: 94
+        },
+        {
+          id: 'PKG-903',
+          title: 'Automated GST Ledger & Invoice OCR Pipeline',
+          author: 'finblock_india',
+          price: 39.00,
+          license: 'Commercial Binary',
+          target: 'Android DEX / JVM',
+          sha256: 'e3b0c44298fc1c149afbf4c8996fb924',
+          sales: 67
+        },
+        {
+          id: 'PKG-904',
+          title: 'Raw USB-Serial Oscilloscope & GPIO Controller',
+          author: 'embedded_forge',
+          price: 15.00,
+          license: 'Full Source + Graph',
+          target: 'Native ARM64 ELF',
+          sha256: 'd4735e3a265e16eee03f59718b9b5d03',
+          sales: 53
+        }
+      ]
+    };
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // COMPILER & HARDWARE PHYSICS GOVERNING EQUATIONS
+    // =========================================================================
+    function computeSimulationMetrics() {
+      const N = appState.blocksCount;
+      const k = appState.optLevel;
+      const T = appState.threads;
+      const poolMB = appState.memPoolMB;
+
+      // Amdahl's Law parallel fraction p = 0.88 for DAG topological compilation
+      const p = 0.88;
+      const speedup = 1 / ((1 - p) + (p / T));
+
+      // Compilation Latency in ms: lexical/AST parse + SSA optimization pass overhead
+      const parseTime = 1.4 * N;
+      const optTime = (0.45 * Math.pow(N, 1.35) * (1 + 0.65 * k)) / speedup;
+      const compileLatencyMs = parseTime + optTime;
+
+      // Target backend multiplier
+      const targetMultipliers = {
+        NATIVE_ARM64: 1.00,
+        WASM_WASI: 0.86,
+        RAW_X86_64: 1.04,
+        JVM_DEX: 0.78
+      };
+      const archMult = targetMultipliers[appState.targetArch] || 1.0;
+      const modeMult = appState.execMode === 'UNRESTRICTED' ? 1.18 : 0.94;
+
+      // Optimization runtime gain
+      const optRuntimeGain = 1 + 0.28 * k;
+
+      // Contention penalty if threads > 12 and N is large
+      const contentionPenalty = (T > 12 && N > 80) ? 0.88 : 1.0;
+
+      // Runtime throughput in Mops/s
+      const baseThroughput = (180 / Math.pow(N, 0.22)) * optRuntimeGain * archMult * modeMult * (0.55 + 0.45 * Math.min(T, 8) / 8) * contentionPenalty;
+
+      // Peak Memory Footprint in MB
+      const peakMemMB = Math.round(32 + N * (4.2 + 1.8 * k) + 6.5 * T);
+      const memRatio = (peakMemMB / poolMB) * 100;
+
+      // Power dissipation in Watts
+      const powerWatts = 1.4 + (0.28 * T * (1 + 0.12 * k)) + (0.018 * N);
+
+      // Parallel efficiency
+      const efficiencyPct = Math.round((speedup / T) * 100);
+
+      // Determine Engineering Status (Optimal, Warning, Failure)
+      let status = 'OPTIMAL';
+      let reason = 'All operating margins within safe engineering bounds.';
+      if (peakMemMB > poolMB) {
+        status = 'FAILURE';
+        reason = `FAILURE: Arena Heap Overflow (${peakMemMB} MB > ${poolMB} MB pool). Increase M_pool or lower -O level.`;
+      } else if (compileLatencyMs > 450 || powerWatts > 8.2 || memRatio > 85) {
+        status = 'WARNING';
+        reason = `WARNING: High thermal/compilation stress (${compileLatencyMs.toFixed(1)} ms, ${memRatio.toFixed(0)}% heap).`;
+      }
+
+      return {
+        compileLatencyMs,
+        throughputMops: baseThroughput,
+        peakMemMB,
+        poolMB,
+        memRatio,
+        powerWatts,
+        efficiencyPct,
+        status,
+        reason
+      };
+    }
+
+    // =========================================================================
+    // THREE.JS 3D ENGINEERING BLUEPRINT SIMULATION
+    // =========================================================================
+    let scene, perspCamera, orthoCamera, activeCamera, renderer;
+    let blockGroup, particleSystem, wireLinesGroup, coreRingMesh;
+    let animFrameId = null;
+    let cameraAngle = 0.65;
+    let cameraElevation = 0.45;
+    let cameraDistance = 26;
+    let isDragging = false;
+    let prevMouse = { x: 0, y: 0 };
+
+    function initThreeBlueprint() {
+      const container = document.getElementById('threeContainer');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const w = container.clientWidth || 700;
+      const h = container.clientHeight || 420;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050d1a);
+
+      // Perspective & Orthographic Cameras
+      perspCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 200);
+      const aspect = w / h;
+      const frustum = 16;
+      orthoCamera = new THREE.OrthographicCamera(
+        -frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 200
+      );
+      activeCamera = perspCamera;
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      // Clear any previous canvas
+      const oldCanvas = container.querySelector('canvas');
+      if (oldCanvas) oldCanvas.remove();
+      container.appendChild(renderer.domElement);
+
+      // Blueprint Coordinate Grids
+      const gridHelper = new THREE.GridHelper(36, 36, 0x00e5ff, 0x123159);
+      gridHelper.position.y = -5.5;
+      scene.add(gridHelper);
+
+      // Ambient + Directional Schematic Lighting
+      const ambLight = new THREE.AmbientLight(0x90caf9, 0.75);
+      scene.add(ambLight);
+      const dirLight1 = new THREE.DirectionalLight(0x00e5ff, 0.9);
+      dirLight1.position.set(15, 22, 18);
+      scene.add(dirLight1);
+      const dirLight2 = new THREE.DirectionalLight(0x00e676, 0.5);
+      dirLight2.position.set(-15, -10, -12);
+      scene.add(dirLight2);
+
+      blockGroup = new THREE.Group();
+      wireLinesGroup = new THREE.Group();
+      scene.add(blockGroup);
+      scene.add(wireLinesGroup);
+
+      rebuild3DAssembly();
+      setupPointerControls(container);
+
+      window.addEventListener('resize', onResizeThree);
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animateThree();
+    }
+
+    function rebuild3DAssembly() {
+      if (!blockGroup || !wireLinesGroup) return;
+
+      while (blockGroup.children.length > 0) {
+        blockGroup.remove(blockGroup.children[0]);
+      }
+      while (wireLinesGroup.children.length > 0) {
+        wireLinesGroup.remove(wireLinesGroup.children[0]);
+      }
+
+      const metrics = computeSimulationMetrics();
+      const visibleBlocks = Math.min(Math.max(Math.round(appState.blocksCount / 2), 4), 36);
+
+      // Stage 1 (Left): Modular Visual Block Nodes arranged in a 3D cylindrical lattice
+      const nodePositions = [];
+      const blockGeo = new THREE.BoxGeometry(1.5, 0.95, 1.1);
+
+      for (let i = 0; i < visibleBlocks; i++) {
+        const layer = Math.floor(i / 6);
+        const idxInLayer = i % 6;
+        const angle = (idxInLayer / 6) * Math.PI * 2 + layer * 0.35;
+        const radius = 3.2 + (layer % 2) * 1.1;
+
+        const x = -9.5 + layer * 1.65;
+        const y = Math.sin(angle) * radius * 0.75;
+        const z = Math.cos(angle) * radius;
+        nodePositions.push(new THREE.Vector3(x, y, z));
+
+        const isSyscallNode = (i % 4 === 0) && appState.execMode === 'UNRESTRICTED';
+        const colorHex = metrics.status === 'FAILURE'
+          ? 0xff5252
+          : (isSyscallNode ? 0xffab00 : 0x00e5ff);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.3,
+          metalness: 0.6,
+          wireframe: appState.isWireframe,
+          transparent: true,
+          opacity: 0.88
+        });
+
+        const mesh = new THREE.Mesh(blockGeo, mat);
+        mesh.position.set(x, y, z);
+
+        // Add crisp engineering wireframe edge highlight
+        const edges = new THREE.EdgesGeometry(blockGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xe0f7fa });
+        const edgeLines = new THREE.LineSegments(edges, lineMat);
+        mesh.add(edgeLines);
+
+        blockGroup.add(mesh);
+      }
+
+      // Stage 2 (Center): Central AST & LLVM Optimization Core Torus
+      const ringGeo = new THREE.TorusGeometry(3.4, 0.28 + appState.optLevel * 0.08, 16, 48);
+      const ringColor = metrics.status === 'FAILURE'
+        ? 0xff5252
+        : (metrics.status === 'WARNING' ? 0xffab00 : 0x00e5ff);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: ringColor,
+        wireframe: appState.isWireframe,
+        emissive: ringColor,
+        emissiveIntensity: 0.25
+      });
+      coreRingMesh = new THREE.Mesh(ringGeo, ringMat);
+      coreRingMesh.position.set(1.5, 0, 0);
+      coreRingMesh.rotation.y = Math.PI / 2;
+      blockGroup.add(coreRingMesh);
+
+      // Stage 3 (Right): Target Binary Linker & Marketplace Output Node
+      const outGeo = new THREE.OctahedronGeometry(2.2, 1);
+      const outMat = new THREE.MeshStandardMaterial({
+        color: metrics.status === 'FAILURE' ? 0xff5252 : 0x00e676,
+        wireframe: appState.isWireframe,
+        metalness: 0.5,
+        roughness: 0.25
+      });
+      const outMesh = new THREE.Mesh(outGeo, outMat);
+      outMesh.position.set(9.2, 0, 0);
+      const outEdges = new THREE.EdgesGeometry(outGeo);
+      outMesh.add(new THREE.LineSegments(outEdges, new THREE.LineBasicMaterial({ color: 0xb9f6ca })));
+      blockGroup.add(outMesh);
+
+      // Connect Block Nodes -> Central Compiler Core -> Target Binary Output
+      const wireMat = new THREE.LineBasicMaterial({
+        color: metrics.status === 'FAILURE' ? 0xff5252 : 0x00e5ff,
+        transparent: true,
+        opacity: 0.45
+      });
+
+      const coreCenter = new THREE.Vector3(1.5, 0, 0);
+      const outCenter = new THREE.Vector3(9.2, 0, 0);
+
+      nodePositions.forEach((pos, idx) => {
+        if (idx + 1 < nodePositions.length) {
+          const g1 = new THREE.BufferGeometry().setFromPoints([pos, nodePositions[idx + 1]]);
+          wireLinesGroup.add(new THREE.Line(g1, wireMat));
+        }
+        if (idx % 2 === 0) {
+          const g2 = new THREE.BufferGeometry().setFromPoints([pos, coreCenter]);
+          wireLinesGroup.add(new THREE.Line(g2, wireMat));
+        }
+      });
+
+      // Thread concurrency conduits from Core to Binary Output
+      const threadCount = appState.threads;
+      for (let t = 0; t < threadCount; t++) {
+        const angle = (t / threadCount) * Math.PI * 2;
+        const midPt = new THREE.Vector3(
+          5.3,
+          Math.sin(angle) * 1.8,
+          Math.cos(angle) * 1.8
+        );
+        const gThread = new THREE.BufferGeometry().setFromPoints([coreCenter, midPt, outCenter]);
+        const tMat = new THREE.LineBasicMaterial({
+          color: 0x00e676,
+          transparent: true,
+          opacity: 0.65
+        });
+        wireLinesGroup.add(new THREE.Line(gThread, tMat));
+      }
+
+      // Dataflow Particle Vectors
+      if (particleSystem) {
+        scene.remove(particleSystem);
+      }
+      const particleCount = 140;
+      const pGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        positions[i * 3] = -10 + Math.random() * 20;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 5;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 5;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: metrics.status === 'FAILURE' ? 0xff5252 : 0x00e5ff,
+        size: 0.22
+      });
+      particleSystem = new THREE.Points(pGeo, pMat);
+      scene.add(particleSystem);
+    }
+
+    function setupPointerControls(container) {
+      container.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        prevMouse = { x: e.clientX, y: e.clientY };
+        cameraAngle -= dx * 0.008;
+        cameraElevation = Math.max(-1.1, Math.min(1.2, cameraElevation + dy * 0.008));
+      });
+    }
+
+    function onResizeThree() {
+      const container = document.getElementById('threeContainer');
+      if (!container || !renderer) return;
+      const w = container.clientWidth || 700;
+      const h = container.clientHeight || 420;
+      perspCamera.aspect = w / h;
+      perspCamera.updateProjectionMatrix();
+
+      const aspect = w / h;
+      const frustum = 16;
+      orthoCamera.left = -frustum * aspect;
+      orthoCamera.right = frustum * aspect;
+      orthoCamera.top = frustum;
+      orthoCamera.bottom = -frustum;
+      orthoCamera.updateProjectionMatrix();
+
+      renderer.setSize(w, h);
+    }
+
+    function animateThree() {
+      animFrameId = requestAnimationFrame(animateThree);
+      const metrics = computeSimulationMetrics();
+
+      if (appState.autoRotate && !isDragging) {
+        cameraAngle += 0.0035;
+      }
+
+      const camX = Math.sin(cameraAngle) * Math.cos(cameraElevation) * cameraDistance;
+      const camY = Math.sin(cameraElevation) * cameraDistance;
+      const camZ = Math.cos(cameraAngle) * Math.cos(cameraElevation) * cameraDistance;
+
+      activeCamera.position.set(camX, camY, camZ);
+      activeCamera.lookAt(0, 0, 0);
+
+      if (coreRingMesh) {
+        coreRingMesh.rotation.z += 0.015 * (1 + appState.optLevel * 0.4);
+      }
+
+      if (particleSystem) {
+        const posAttr = particleSystem.geometry.attributes.position;
+        const speed = Math.max(0.04, Math.min(0.35, metrics.throughputMops / 900));
+        for (let i = 0; i < posAttr.count; i++) {
+          let x = posAttr.getX(i) + speed;
+          if (x > 9.5) x = -10.0;
+          posAttr.setX(i, x);
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      if (renderer && scene && activeCamera) {
+        renderer.render(scene, activeCamera);
+      }
+    }
+
+    // =========================================================================
+    // UI SYNCHRONIZATION FOR VIEW 1 (SIMULATOR)
+    // =========================================================================
+    function updateSimulatorUI() {
+      const metrics = computeSimulationMetrics();
+
+      const optLabels = ['-O0 (Fast JIT)', '-O1 (Basic SSA)', '-O2 (Vectorized)', '-O3 (Max Inlining)'];
+      document.getElementById('valBlocks').textContent = `${appState.blocksCount} blocks`;
+      document.getElementById('valOpt').textContent = optLabels[appState.optLevel] || `-O${appState.optLevel}`;
+      document.getElementById('valThreads').textContent = `${appState.threads} threads`;
+      document.getElementById('valMemPool').textContent = `${appState.memPoolMB} MB`;
+
+      document.getElementById('metricCompileLatency').textContent = `${metrics.compileLatencyMs.toFixed(1)} ms`;
+      document.getElementById('metricThroughput').textContent = `${metrics.throughputMops.toFixed(1)} Mops/s`;
+      document.getElementById('metricMemory').textContent = `${metrics.peakMemMB} / ${metrics.poolMB} MB`;
+      document.getElementById('metricMemorySub').textContent = `${metrics.memRatio.toFixed(1)}% Arena Load`;
+      document.getElementById('metricPower').textContent = `${metrics.powerWatts.toFixed(2)} W`;
+      document.getElementById('metricEfficiency').textContent = `Amdahl Efficiency: ${metrics.efficiencyPct}%`;
+
+      document.getElementById('overlayPipelineLabel').textContent =
+        `STAGE: ${appState.blocksCount} BLOCKS → LLVM -O${appState.optLevel} → ${appState.targetArch}`;
+      document.getElementById('overlayVectorSpeed').textContent =
+        `DATAFLOW VELOCITY: ${metrics.throughputMops.toFixed(1)} Mops/s`;
+
+      const badge = document.getElementById('simStatusBadge');
+      const diag = document.getElementById('diagnosticWarningText');
+
+      if (metrics.status === 'OPTIMAL') {
+        badge.textContent = 'STATUS: OPTIMAL EXECUTION';
+        badge.className = 'absolute top-3 right-3 pointer-events-none px-3 py-1 rounded text-xs mono font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-400';
+        diag.textContent = '✓ ' + metrics.reason;
+        diag.className = 'text-emerald-400 pt-1';
+      } else if (metrics.status === 'WARNING') {
+        badge.textContent = 'STATUS: WARNING — STRESS MARGIN';
+        badge.className = 'absolute top-3 right-3 pointer-events-none px-3 py-1 rounded text-xs mono font-bold bg-amber-950/90 text-amber-300 border border-amber-400';
+        diag.textContent = '⚠ ' + metrics.reason;
+        diag.className = 'text-amber-300 pt-1';
+      } else {
+        badge.textContent = 'STATUS: FAILURE — HEAP OVERFLOW';
+        badge.className = 'absolute top-3 right-3 pointer-events-none px-3 py-1 rounded text-xs mono font-bold bg-red-950/90 text-red-300 border border-red-400';
+        diag.textContent = '✕ ' + metrics.reason;
+        diag.className = 'text-red-400 pt-1';
+      }
+
+      rebuild3DAssembly();
+    }
+
+    function recordTrialRun() {
+      const m = computeSimulationMetrics();
+      const trialNum = appState.trials.length + 1;
+      appState.trials.unshift({
+        id: trialNum,
+        blocks: appState.blocksCount,
+        opt: `-O${appState.optLevel}`,
+        threads: appState.threads,
+        target: appState.targetArch,
+        compileMs: m.compileLatencyMs.toFixed(1),
+        throughput: m.throughputMops.toFixed(1),
+        mem: `${m.peakMemMB} / ${m.poolMB}`,
+        status: m.status
+      });
+      renderTrialTable();
+    }
+
+    function renderTrialTable() {
+      const tbody = document.getElementById('trialLogBody');
+      if (!tbody) return;
+      tbody.innerHTML = appState.trials.map(t => {
+        const badgeClass = t.status === 'OPTIMAL'
+          ? 'text-emerald-300 bg-emerald-950/70 border-emerald-500/40'
+          : (t.status === 'WARNING' ? 'text-amber-300 bg-amber-950/70 border-amber-500/40' : 'text-red-300 bg-red-950/70 border-red-500/40');
+        return `
+          <tr class="hover:bg-cyan-950/20">
+            <td class="py-2 px-3 font-bold text-cyan-300">#${t.id}</td>
+            <td class="py-2 px-3">${t.blocks}</td>
+            <td class="py-2 px-3">${t.opt}</td>
+            <td class="py-2 px-3">${t.threads} cores</td>
+            <td class="py-2 px-3">${t.target}</td>
+            <td class="py-2 px-3 text-right">${t.compileMs} ms</td>
+            <td class="py-2 px-3 text-right text-emerald-300">${t.throughput} Mops/s</td>
+            <td class="py-2 px-3 text-right">${t.mem} MB</td>
+            <td class="py-2 px-3">
+              <span class="px-2 py-0.5 rounded border text-[10px] ${badgeClass}">${t.status}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // VIEW 2: 2D VISUAL BLOCK-NODE WIRING & LIVE AST COMPILER
+    // =========================================================================
+    const blockCatalog = {
+      HTTP_SERVER: {
+        title: 'Async HTTP/3 & WebSocket Node',
+        portIn: 'SocketCfg (u16)',
+        portOut: 'PayloadPtr (*u8)',
+        param: 'PORT=8080, ZERO_COPY=true',
+        unrestricted: false
+      },
+      RAW_SYSCALL: {
+        title: 'Direct Kernel Syscall / C-FFI',
+        portIn: 'PayloadPtr (*u8)',
+        portOut: 'KernelBuf (*void)',
+        param: 'LIB=libc.so.6, SYSCALL=0x80',
+        unrestricted: true
+      },
+      NEURAL_ONNX: {
+        title: 'Local ONNX / GGUF AI Engine',
+        portIn: 'KernelBuf (*void)',
+        portOut: 'TensorOut (f32[1024])',
+        param: 'MODEL=llama3_8b_q4.gguf',
+        unrestricted: false
+      },
+      SQLITE_WAL: {
+        title: 'Embedded MVCC Storage Block',
+        portIn: 'RecordSlice (*u8)',
+        portOut: 'RowCursor (i64)',
+        param: 'MMAP_SIZE=256MB, WAL=1',
+        unrestricted: false
+      },
+      ROYALTY_GATE: {
+        title: 'Cryptographic License & Payment',
+        portIn: 'TensorOut (f32[1024])',
+        portOut: 'SignedTx (Ed25519)',
+        param: 'PRICE=$19.99, RAIL=Stripe+UPI',
+        unrestricted: false
+      }
+    };
+
+    function renderIdeNodes() {
+      const listEl = document.getElementById('ideNodeList');
+      const badgeEl = document.getElementById('ideNodeCountBadge');
+      if (!listEl || !badgeEl) return;
+
+      badgeEl.textContent = `${appState.ideNodes.length} Nodes Wired`;
+
+      listEl.innerHTML = appState.ideNodes.map((node, idx) => {
+        const borderCol = node.unrestricted ? 'border-amber-500/70' : 'border-cyan-700/70';
+        const tagCol = node.unrestricted ? 'text-amber-300 bg-amber-950/70' : 'text-cyan-300 bg-cyan-950/70';
+        return `
+          <div class="p-3 rounded bg-slate-900/95 border ${borderCol} space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[10px] mono font-bold ${tagCol}">STAGE ${idx + 1}</span>
+                <span class="mono text-xs font-bold text-white">${node.title}</span>
+              </div>
+              <button data-remove-idx="${idx}" class="btnRemoveNode text-[11px] mono text-slate-400 hover:text-red-400 px-1.5">
+                &times; Remove
+              </button>
+            </div>
+            <div class="text-[11px] mono text-slate-400">Params: <span class="text-cyan-200">${node.param}</span></div>
+            <div class="flex items-center justify-between text-[10px] mono pt-1 border-t border-slate-800">
+              <span class="text-cyan-400">IN &rarr; ${node.portIn}</span>
+              <span class="text-emerald-400">OUT &rarr; ${node.portOut}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btnRemoveNode').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-remove-idx'), 10);
+          if (appState.ideNodes.length <= 1) {
+            showToast('At least 1 functional block is required in the pipeline.');
+            return;
+          }
+          appState.ideNodes.splice(idx, 1);
+          renderIdeNodes();
+          compileIdeGraph();
+        });
+      });
+    }
+
+    function compileIdeGraph() {
+      const lang = document.getElementById('ideLangSelect').value;
+      const codeEl = document.getElementById('ideCodeOutput');
+      const consoleEl = document.getElementById('ideConsoleOutput');
+      if (!codeEl || !consoleEl) return;
+
+      const nodes = appState.ideNodes;
+      let src = '';
+
+      if (lang === 'KOTLIN_JNI') {
+        src += `// OmniForge AST Compiler -> Android Kotlin + Unrestricted JNI Bridge\n`;
+        src += `package com.omniforge.generated\n\n`;
+        src += `object CompiledPipeline {\n`;
+        src += `    init { System.loadLibrary("omniforge_native_ffi") }\n`;
+        src += `    external fun invokeRawSyscall(nr: Int, ptr: Long): Long\n\n`;
+        src += `    fun executeUnrestrictedDAG(): String {\n`;
+        nodes.forEach((n, idx) => {
+          src += `        // Stage ${idx + 1}: ${n.title} [${n.param}]\n`;
+          if (n.unrestricted) {
+            src += `        val stage${idx + 1}Ptr = invokeRawSyscall(0x80, ${idx === 0 ? '0L' : `stage${idx}Ptr`})\n`;
+          } else {
+            src += `        val stage${idx + 1}Ptr = BlockRuntime.dispatch("${n.type}", "${n.param}")\n`;
+          }
+        });
+        src += `        return "SIGNED_ARTIFACT_OK:Stages=${nodes.length}"\n`;
+        src += `    }\n}\n`;
+      } else if (lang === 'RUST_LLVM') {
+        src += `// OmniForge AST Compiler -> Rust 2024 (Native ELF / WASI)\n`;
+        src += `#![allow(unused)]\n`;
+        src += `pub unsafe fn execute_omniforge_dag() -> Result<u64, i32> {\n`;
+        nodes.forEach((n, idx) => {
+          src += `    // Stage ${idx + 1}: ${n.title} (${n.param})\n`;
+          if (n.unrestricted) {
+            src += `    let ptr_${idx + 1}: *mut u8 = core::arch::asm!("/* raw syscall bridge */", out(reg) _);\n`;
+          } else {
+            src += `    let step_${idx + 1} = omniforge_rt::invoke_block("${n.type}", "${n.param}")?;\n`;
+          }
+        });
+        src += `    Ok(${nodes.length * 1024})\n}\n`;
+      } else {
+        src += `// OmniForge AST Compiler -> ISO C++20 + Inline Assembly\n`;
+        src += `#include <cstdint>\n#include <dlfcn.h>\n\n`;
+        src += `extern "C" int64_t omniforge_pipeline_entry() {\n`;
+        nodes.forEach((n, idx) => {
+          src += `    // Stage ${idx + 1}: ${n.title} [${n.param}]\n`;
+          if (n.unrestricted) {
+            src += `    void* h_${idx + 1} = dlopen("libc.so.6", RTLD_LAZY);\n`;
+          } else {
+            src += `    int64_t res_${idx + 1} = dispatch_node_${n.type.toLowerCase()}();\n`;
+          }
+        });
+        src += `    return 0;\n}\n`;
+      }
+
+      codeEl.textContent = src;
+
+      const fakeHash = (nodes.length * 918273645).toString(16).padStart(12, 'a8f4');
+      consoleEl.textContent =
+        `[AST-PARSER] Topological sort verified: ${nodes.length} nodes, ${Math.max(0, nodes.length - 1)} zero-copy edges.\n` +
+        `[FFI-PASS] Unrestricted syscall nodes active: ${nodes.filter(n => n.unrestricted).length}\n` +
+        `[LLVM-OPT] Emitted native machine binary (SHA-256: ${fakeHash}7c91e02b...).\n` +
+        `[DRY-RUN] Pipeline executed in ${(nodes.length * 1.85).toFixed(2)} ms — Status: 0 (OK).`;
+    }
+
+    // =========================================================================
+    // VIEW 3: MARKETPLACE RENDERING & PUBLISHING
+    // =========================================================================
+    function renderMarketplace() {
+      const grid = document.getElementById('marketplaceGrid');
+      const badge = document.getElementById('marketStatsBadge');
+      if (!grid || !badge) return;
+
+      badge.textContent = `Creator Earnings Simulated: $${appState.simulatedEarnings.toFixed(2)}`;
+
+      grid.innerHTML = appState.listings.map((item, idx) => `
+        <div class="p-3.5 rounded bg-slate-900/95 border border-cyan-800/60 flex flex-col justify-between space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">${item.target}</span>
+              <span class="text-[10px] mono text-slate-400">SHA256: ${item.sha256.slice(0, 10)}...</span>
+            </div>
+            <h4 class="mono text-xs sm:text-sm font-bold text-white mt-1.5">${item.title}</h4>
+            <p class="text-[11px] mono text-slate-400">By @${item.author} &bull; ${item.license}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+            <div>
+              <span class="mono text-sm font-bold text-emerald-400">$${item.price.toFixed(2)}</span>
+              <span class="text-[10px] mono text-slate-400 ml-1.5">(${item.sales} licenses sold)</span>
+            </div>
+            <button data-buy-idx="${idx}" class="btnBuyListing px-2.5 py-1 rounded text-[11px] mono font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">
+              Buy &amp; Import Blocks
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btnBuyListing').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-buy-idx'), 10);
+          const item = appState.listings[idx];
+          if (!item) return;
+          item.sales += 1;
+          appState.simulatedEarnings += item.price * 0.95;
+          renderMarketplace();
+          showToast(`Imported "${item.title}" into your Block Library (+95% royalty settled).`);
+        });
+      });
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function switchTab(tab) {
+      appState.activeTab = tab;
+      const views = {
+        '3D': document.getElementById('view3D'),
+        'IDE': document.getElementById('viewIDE'),
+        'MARKET': document.getElementById('viewMarket')
+      };
+      const btns = {
+        '3D': document.getElementById('tabBtn3D'),
+        'IDE': document.getElementById('tabBtnIDE'),
+        'MARKET': document.getElementById('tabBtnMarket')
+      };
+
+      Object.keys(views).forEach(k => {
+        if (k === tab) {
+          views[k].classList.remove('hidden');
+          btns[k].className = 'px-3 py-1.5 rounded text-xs mono font-semibold bg-cyan-500 text-slate-950 transition';
+        } else {
+          views[k].classList.add('hidden');
+          btns[k].className = 'px-3 py-1.5 rounded text-xs mono font-semibold text-cyan-300 hover:bg-cyan-950/60 transition';
+        }
+      });
+
+      if (tab === '3D') {
+        setTimeout(onResizeThree, 50);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Tab navigation
+      document.getElementById('tabBtn3D').addEventListener('click', () => switchTab('3D'));
+      document.getElementById('tabBtnIDE').addEventListener('click', () => switchTab('IDE'));
+      document.getElementById('tabBtnMarket').addEventListener('click', () => switchTab('MARKET'));
+
+      // Simulator Sliders & Selects
+      document.getElementById('sliderBlocks').addEventListener('input', (e) => {
+        appState.blocksCount = parseInt(e.target.value, 10);
+        updateSimulatorUI();
+      });
+      document.getElementById('sliderOpt').addEventListener('input', (e) => {
+        appState.optLevel = parseInt(e.target.value, 10);
+        updateSimulatorUI();
+      });
+      document.getElementById('sliderThreads').addEventListener('input', (e) => {
+        appState.threads = parseInt(e.target.value, 10);
+        updateSimulatorUI();
+      });
+      document.getElementById('sliderMemPool').addEventListener('input', (e) => {
+        appState.memPoolMB = parseInt(e.target.value, 10);
+        updateSimulatorUI();
+      });
+      document.getElementById('selectTargetArch').addEventListener('change', (e) => {
+        appState.targetArch = e.target.value;
+        updateSimulatorUI();
+      });
+      document.getElementById('selectExecutionMode').addEventListener('change', (e) => {
+        appState.execMode = e.target.value;
+        updateSimulatorUI();
+      });
+
+      // 3D Viewport Buttons
+      document.getElementById('btnCamToggle').addEventListener('click', (e) => {
+        appState.isOrthographic = !appState.isOrthographic;
+        activeCamera = appState.isOrthographic ? orthoCamera : perspCamera;
+        e.target.textContent = `Camera: ${appState.isOrthographic ? 'Orthographic' : 'Perspective'}`;
+      });
+      document.getElementById('btnWireframeToggle').addEventListener('click', (e) => {
+        appState.isWireframe = !appState.isWireframe;
+        e.target.textContent = `Mesh: ${appState.isWireframe ? 'Wireframe Only' : 'Solid + Schematic'}`;
+        rebuild3DAssembly();
+      });
+      document.getElementById('btnRotateToggle').addEventListener('click', (e) => {
+        appState.autoRotate = !appState.autoRotate;
+        e.target.textContent = `Auto-Orbit: ${appState.autoRotate ? 'ON' : 'OFF'}`;
+      });
+      document.getElementById('btnResetCam').addEventListener('click', () => {
+        cameraAngle = 0.65;
+        cameraElevation = 0.45;
+        cameraDistance = 26;
+        showToast('3D blueprint camera reset to default isometric angle.');
+      });
+
+      // Trial Log Actions
+      document.getElementById('btnRecordTrial').addEventListener('click', () => {
+        recordTrialRun();
+        showToast('Recorded current trial parameters to telemetry log.');
+      });
+      document.getElementById('btnAutoOptimize').addEventListener('click', () => {
+        // Compute optimal thread count and pool size for current block count
+        appState.optLevel = 2;
+        appState.threads = 8;
+        const requiredMem = Math.ceil((32 + appState.blocksCount * 8.5 + 64) / 64) * 64;
+        appState.memPoolMB = Math.max(512, Math.min(2048, requiredMem * 2));
+        document.getElementById('sliderOpt').value = String(appState.optLevel);
+        document.getElementById('sliderThreads').value = String(appState.threads);
+        document.getElementById('sliderMemPool').value = String(appState.memPoolMB);
+        updateSimulatorUI();
+        recordTrialRun();
+        showToast('Auto-optimized LLVM pass depth, thread concurrency, and memory arena!');
+      });
+      document.getElementById('btnClearTrials').addEventListener('click', () => {
+        appState.trials = [];
+        renderTrialTable();
+        showToast('Cleared trial telemetry log.');
+      });
+
+      // View 2: IDE Actions
+      document.querySelectorAll('.btnAddBlock').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-block-type');
+          const tpl = blockCatalog[type];
+          if (!tpl) return;
+          appState.ideNodes.push({
+            id: 'N' + (appState.ideNodes.length + 1),
+            type,
+            title: tpl.title,
+            portIn: tpl.portIn,
+            portOut: tpl.portOut,
+            param: tpl.param,
+            unrestricted: tpl.unrestricted
+          });
+          renderIdeNodes();
+          compileIdeGraph();
+          showToast(`Added "${tpl.title}" to the DAG pipeline.`);
+        });
+      });
+
+      document.getElementById('ideLangSelect').addEventListener('change', compileIdeGraph);
+      document.getElementById('btnCompileIDE').addEventListener('click', () => {
+        compileIdeGraph();
+        showToast('Compiled visual block graph into native target source & verified execution.');
+      });
+      document.getElementById('btnResetGraph').addEventListener('click', () => {
+        appState.ideNodes = [
+          { id: 'N1', type: 'HTTP_SERVER', title: 'Async HTTP/3 Listener', portIn: 'Config (u16)', portOut: 'PayloadPtr (*u8)', param: 'PORT=8080, ROUTE=/api/run', unrestricted: false },
+          { id: 'N2', type: 'RAW_SYSCALL', title: 'Direct Kernel Syscall / FFI', portIn: 'PayloadPtr (*u8)', portOut: 'KernelBuf (*void)', param: 'LIB=libc.so.6, SYSCALL=0x80', unrestricted: true },
+          { id: 'N3', type: 'NEURAL_ONNX', title: 'Local ONNX Tensor Op', portIn: 'KernelBuf (*void)', portOut: 'Logits (f32[1000])', param: 'MODEL=resnet50_fp16.onnx', unrestricted: false }
+        ];
+        renderIdeNodes();
+        compileIdeGraph();
+        showToast('Reset DAG pipeline to default 3-stage configuration.');
+      });
+      document.getElementById('btnCopyCode').addEventListener('click', () => {
+        const code = document.getElementById('ideCodeOutput').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied generated AST source code to clipboard.');
+        } catch (err) {
+          showToast('Code ready for inspection.');
+        }
+        document.body.removeChild(ta);
+      });
+
+      // View 3: Marketplace Actions
+      document.getElementById('btnPublishPkg').addEventListener('click', () => {
+        const title = document.getElementById('inputPkgTitle').value.trim() || 'Untitled Block Software';
+        const author = document.getElementById('inputPkgAuthor').value.trim() || 'anon_builder';
+        const price = parseFloat(document.getElementById('inputPkgPrice').value) || 9.99;
+        const license = document.getElementById('inputPkgLicense').value;
+        const hash = Math.random().toString(16).slice(2, 14) + '8f91a2c4';
+        appState.listings.unshift({
+          id: 'PKG-' + (900 + appState.listings.length + 1),
+          title,
+          author,
+          price,
+          license,
+          target: appState.targetArch,
+          sha256: hash,
+          sales: 1
+        });
+        appState.simulatedEarnings += price * 0.95;
+        renderMarketplace();
+        showToast(`Signed and published "${title}" ($${price.toFixed(2)}) to the P2P Marketplace!`);
+      });
+
+      // Initialize all views and seed initial trial runs
+      initThreeBlueprint();
+      updateSimulatorUI();
+      recordTrialRun();
+      renderIdeNodes();
+      compileIdeGraph();
+      renderMarketplace();
+    });
+  </script>
+</body>
+</html>
+```
